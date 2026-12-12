@@ -3,7 +3,7 @@
 # Contributor: StaticNullException <aurcontact@teto.party>
 
 pkgname=zen-browser
-pkgver=1.25b
+pkgver=1.26b
 pkgrel=1
 pkgdesc='Firefox-based web browser built from upstream release source snapshot'
 url='https://zen-browser.app'
@@ -87,8 +87,8 @@ source=(
   '0004-Use-wasm32-wasip1-target.patch'
   '0005-Fix-cbindgen-BudgetType_VALUES-COUNT-issue.patch'
 )
-sha256sums=('90e9e7628b15f61e26d53fb49adfe1e8dd17dd7d1510ff0b246938364f967b1e'
-            'af16fec9a88cbfffee34a6a4eb5b3074931477fcefee252840d77cf146568851'
+sha256sums=('5c41379543cefe9924257b2380cc45a6a182b78d2643648053501effa9c06fec'
+            '64969ac1fe59358ab063a9498ca0b4e1494f698b90a4bf77d926ba8debef526f'
             '28b086f5492d8e6731fe0dfe34a2e4c6d4d502a9eefa15a31e44b5788cf4df89'
             '0d24f2a45fa0f7fe108a91a50ae55708f66899b0229df7722fb87962f7a2a243')
 noextract=("$_srcroot-$pkgver.tar.zst")
@@ -105,6 +105,19 @@ prepare() {
 
   patch -Np1 -i "$srcdir/0004-Use-wasm32-wasip1-target.patch"
   patch -Np1 -i "$srcdir/0005-Fix-cbindgen-BudgetType_VALUES-COUNT-issue.patch"
+
+  sed -i \
+    -e 's/pref("browser.preferences.aiControls", false);/pref("browser.preferences.aiControls", true);/' \
+    -e 's/pref("browser.ml.enable", false);/pref("browser.ml.enable", true);/' \
+    browser/app/profile/zen.js
+  grep -q 'browser.preferences.aiControls", true' browser/app/profile/zen.js
+  grep -q 'browser.ml.enable", true' browser/app/profile/zen.js
+
+  # libgkcodecs fails with full lto ("Cannot represent a difference across
+  # sections"), so we have to disable it selectively
+  for _d in libaom libogg libopus libvorbis libvpx; do
+    printf '\nCFLAGS += ["-fno-lto"]\n' >> "media/$_d/moz.build"
+  done
 
   cat >"$srcdir/mozconfig" <<EOF
 ac_add_options --enable-application=browser
@@ -124,7 +137,8 @@ ac_add_options --with-wasi-sysroot=/usr/share/wasi-sysroot
 ac_add_options --with-ccache=sccache
 
 # Branding
-ac_add_options --enable-official-branding
+ac_add_options --with-branding=browser/branding/release
+ac_add_options --with-app-basename=Zen
 ac_add_options --enable-update-channel=release
 ac_add_options --with-distribution-id=org.archlinux
 ac_add_options --with-unsigned-addon-scopes=app,system
@@ -200,10 +214,12 @@ package() {
   local _appdir="$pkgdir/usr/lib/$_launcher"
   local _size
 
-  if [[ -d "$pkgdir/usr/lib/firefox" && ! -d "$_appdir" ]]; then
-    mv "$pkgdir/usr/lib/firefox" "$_appdir"
-    ln -sf firefox "$_appdir/zen"
-  fi
+  # app is built as "zen": mach install makes /usr/lib/zen and /usr/bin/zen
+  rm -f "$pkgdir/usr/bin/zen"
+  mv "$pkgdir/usr/lib/zen" "$_appdir"
+
+  # DEBUG: should print nothing
+  find "$pkgdir" -iname '*firefox*'
 
   install -Dm755 /dev/stdin "$pkgdir/usr/bin/$_launcher" <<'EOF'
 #!/bin/sh
