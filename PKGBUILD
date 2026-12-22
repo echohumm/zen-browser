@@ -3,7 +3,7 @@
 # Contributor: StaticNullException <aurcontact@teto.party>
 
 pkgname=zen-browser
-pkgver=1.26b
+pkgver=1.27.1b
 pkgrel=1
 pkgdesc='Firefox-based web browser built from upstream release source snapshot'
 url='https://zen-browser.app'
@@ -87,7 +87,7 @@ source=(
   '0004-Use-wasm32-wasip1-target.patch'
   '0005-Fix-cbindgen-BudgetType_VALUES-COUNT-issue.patch'
 )
-sha256sums=('5c41379543cefe9924257b2380cc45a6a182b78d2643648053501effa9c06fec'
+sha256sums=('6599d2b95b5adbad5dba389ed014daa342043acee363802b7aa9903ac2e416e1'
             '64969ac1fe59358ab063a9498ca0b4e1494f698b90a4bf77d926ba8debef526f'
             '28b086f5492d8e6731fe0dfe34a2e4c6d4d502a9eefa15a31e44b5788cf4df89'
             '0d24f2a45fa0f7fe108a91a50ae55708f66899b0229df7722fb87962f7a2a243')
